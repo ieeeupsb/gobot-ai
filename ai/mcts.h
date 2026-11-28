@@ -22,6 +22,7 @@ struct Node {
     std::vector<std::unique_ptr<Node>> children{};
     std::vector<Move> unexpanded{};
     std::uint64_t visits = 0;
+    //double is convenient for wins for calculations, and there shouldn't be any problems with precision
     double wins = 0.0;
 };
 

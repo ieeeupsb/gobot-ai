@@ -7,15 +7,14 @@
 #include <utility>
 
 namespace {
-    // Nodes store moves, not colours. The mover is whatever GameState::turn() was
-    // immediately before the move was applied, so replaying a path must happen in
-    // exactly the same order in which expansion created it.
+    // This simply plays a move in the current GameState, and verifies it actually played
+    // not sure if actually needed, depends on what happens if someone plays an illegal move
     void apply_replay(GameState& game, const Move& move) {
         const bool applied = game.play(move);
         (void)applied;  // keeps Release builds warning-free when NDEBUG removes assert
         assert(applied && "replayed MCTS move must be legal in the current GameState");
     }
-}  // namespace
+} 
 
 MCTS::MCTS(GameState root_game, double exploration, std::uint32_t seed)
     : root_game_(std::move(root_game)),
@@ -30,8 +29,7 @@ MCTS::MCTS(GameState root_game, double exploration, std::uint32_t seed)
     // The root's own W is not used for selection; only its children's are.
     root_->perspective = opponent(root_player);
 
-    // Legality (bounds, ko, pass, game-over) belongs to GameState, not to the
-    // tree. These moves are consumed lazily by expand().
+    // The legality of moves is treated by GameState
     root_->unexpanded = root_game_.legal_moves();
 }
 
@@ -52,17 +50,15 @@ const Node* MCTS::best_child() const {
 }
 
 double MCTS::uct(const Node& child, std::uint64_t parent_visits) const {
-    // select() returns unvisited children before calling this, so n > 0.
-    // Dividing by n == 0 is the "infinite exploration" case handled there.
+    // n > 0 at this point
     const double n = static_cast<double>(child.visits);
-
+    
     // child.wins counts wins for the player who made the move into child,
     // i.e. the player to move at parent. UCT at parent therefore needs this
     // value directly, with no sign flip.
     const double exploitation = child.wins / n;
 
-    // Clamp to 1 so log(0) cannot occur. In practice select() is only called
-    // on nodes with at least one visit, but the clamp makes the formula safe.
+    // make 'parent' at least 1 so log(0) doesn't happen 
     const double parent = static_cast<double>(
         std::max<std::uint64_t>(std::uint64_t{1}, parent_visits));
 
@@ -71,16 +67,15 @@ double MCTS::uct(const Node& child, std::uint64_t parent_visits) const {
     const double exploration_term = exploration_ * std::sqrt(std::log(parent) / n);
     return exploitation + exploration_term;
 }
-
+//selects the 'best' children using uct as a score
 Node* MCTS::select(Node& node) const {
     Node* best = nullptr;
     double best_value = -std::numeric_limits<double>::infinity();
 
     for (auto& child : node.children) {
-        // UCT divides by child.visits. Mathematically an unvisited child has
-        // an infinite exploration bonus, so return it before computing UCT.
-        // With this step() design a child is backpropagated in the same
-        // iteration it is created, so this is mostly a defensive guard.
+        // an unvisited child has maximum priority, so it gets returned immediately
+        // also prevents n== 0 case in uct calculation
+        // with current design should not happen since nodes are backpropagated (thus visited) immediately
         if (child->visits == 0) return child.get();
 
         const double value = uct(*child, node.visits);
@@ -93,18 +88,21 @@ Node* MCTS::select(Node& node) const {
 }
 
 Node* MCTS::expand(Node& node, GameState& game) {
+    //TODO Make 'pass' be processed last in expansions
+    //In the current implementation of GameState 'pass' is the last move to be added,
+    //so will be the first to be expanded, which is not desired
     if (node.unexpanded.empty()) return &node;
 
     const Move m = node.unexpanded.back();
     node.unexpanded.pop_back();
 
-    // Capture the mover BEFORE play() flips GameState's turn. Move itself has
-    // no Stone field, so this is the only reliable source of perspective.
-    const Stone mover = game.turn();
+    // Capture the player BEFORE play() flips GameState's turn. Move itself has
+    // no Stone field, so this is the only reliable source of the player.
+    const Stone player = game.turn();
 
     auto child = std::make_unique<Node>();
     child->move = m;
-    child->perspective = mover;
+    child->perspective = player;
 
     // Raw parent pointer stays valid when `children` reallocates: the vector
     // moves unique_ptr objects, not the Node objects they own.
@@ -128,18 +126,9 @@ Stone MCTS::simulate(GameState game) {
         static_cast<std::size_t>(size) * static_cast<std::size_t>(size) + 2;
     std::size_t steps = 0;
 
-    while (!game.is_game_over() && steps++ < max_steps) {
-        // The playout policy is deliberately not implemented here: choosing
-        // the next move is a game/AI-layer decision, not a tree concern.
-        // When that policy exists it should ask GameState for legal moves and
-        // apply them here, e.g.:
-        //
-        // const std::vector<Move> moves = game.legal_moves();
-        // if (moves.empty()) break;
-        // game.play(moves[dist(rng_)]);
-        //
-        // Until then the loop only bounds the number of steps, and the result
-        // is supplied by GameState::winner().
+    while (!game.is_game_over() && steps < max_steps) {
+        steps++;
+        //needs a way to select a move, eg. randomPlayer
     }
 
     return game.winner();
@@ -160,14 +149,16 @@ void MCTS::backpropagate(Node* node, Stone winner) {
 }
 
 void MCTS::step() {
-    // Fresh copy per iteration: replaying the selected path is cheaper in
+    // Fresh copy per iteration: replaying the selected path is (supposably) cheaper in
     // memory than storing a GameState snapshot in every node.
     GameState game = root_game_;
     Node* node = root_.get();
 
-    // Selection stops at the first node that still has unexpanded moves.
-    // Those moves were generated from that node's position when it was
-    // expanded, so replaying them in order keeps game and node in sync.
+    // Traverses to a node with unexpanded moves and with children, by selecting the best children
+    // while traversing brings game to the state of that node by playing the moves step by step
+    // The loop stops when either:
+    //  - unexpanded is non-empty → we found a leaf that still has moves to try, or
+    //  - children is empty → the node is terminal/unexpanded, so there is nothing to descend into.
     while (node->unexpanded.empty() && !node->children.empty()) {
         node = select(*node);
         apply_replay(game, node->move);
