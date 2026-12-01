@@ -9,6 +9,7 @@ add_library(gobot_core
     board/board.cpp
     engine/game_state.cpp
     ai/random_player.cpp
+    ai/mcts.cpp
 )
 target_include_directories(gobot_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(gobot_core PUBLIC -Wall -Wextra)
