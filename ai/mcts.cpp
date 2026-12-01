@@ -16,11 +16,12 @@ namespace {
     }
 } 
 
-MCTS::MCTS(GameState root_game, double exploration, std::uint32_t seed)
+MCTS::MCTS(GameState root_game, Player& player, double exploration)
     : root_game_(std::move(root_game)),
       root_(std::make_unique<Node>()),
-      exploration_(exploration),
-      rng_(seed) {
+      player_(player),
+      exploration_(exploration)
+      {
     const Stone root_player = root_game_.turn();
 
     // The root has no move. Giving it the opponent's perspective makes the
@@ -41,10 +42,14 @@ const Node& MCTS::root() const {
     return *root_;
 }
 
+// in the case of a tie, keep the one with the most wins, last case keeps the first encountered
+// if needed more tie breaker aspects can be introduced to reduce bias towars the first encontered
 const Node* MCTS::best_child() const {
     const Node* best = nullptr;
     for (const auto& child : root_->children) {
-        if (best == nullptr || child->visits > best->visits) best = child.get();
+        if (best == nullptr || child->visits > best->visits || 
+            (child->visits = best->visits && child->wins > best->wins)
+        ) best = child.get();
     }
     return best;
 }
@@ -88,11 +93,9 @@ Node* MCTS::select(Node& node) const {
 }
 
 Node* MCTS::expand(Node& node, GameState& game) {
-    //TODO Make 'pass' be processed last in expansions
-    //In the current implementation of GameState 'pass' is the last move to be added,
-    //so will be the first to be expanded, which is not desired
     if (node.unexpanded.empty()) return &node;
-
+    //The current implementation of gameState guarantees that pass is the first element
+    //of legal_moves, so here it is processed last
     const Move m = node.unexpanded.back();
     node.unexpanded.pop_back();
 
@@ -128,7 +131,7 @@ Stone MCTS::simulate(GameState game) {
 
     while (!game.is_game_over() && steps < max_steps) {
         steps++;
-        //needs a way to select a move, eg. randomPlayer
+        game.play(player_.select_move(game));
     }
 
     return game.winner();
