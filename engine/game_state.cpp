@@ -33,9 +33,33 @@ bool GameState::is_legal(const Move& m) const {
         m == ko_point_
     ) return false;
 
-    // simply valid
-    // TODO: check suicide
-    return true;
+    //checks if the stone played has any liberties
+    bool has_liberty= false;
+    int dirs_r[4] = {1,0,-1,0}; 
+    int dirs_c[4] = {0,1,0,-1}; 
+    for(int i = 0; i < 4; i++){
+        //checks if there are any empty space in any of the ortogonal direction
+        if(board_.in_bounds(m.row+dirs_r[i], m.col + dirs_c[i]) && 
+        (!board_.at(m.row+ dirs_r[i], m.col +dirs_c[i]).has_value() || // the neighbour is either empty or is a stone of the same colour with more than one liberty
+        (board_.at(m.row+ dirs_r[i], m.col +dirs_c[i]) == turn_ && count_liberties(board_, m.row + dirs_r[i], m.col + dirs_c[i]) > 1) ) ){
+            has_liberty = true;
+        }
+    }
+    
+    if(has_liberty) return true;
+
+    //the stone has no liberties, is only valid if one of the outside groups is captured (has 0 liberties after playing the move)
+    //Note, even if a neighbour stone is of the same colour, if it has one liberty, it still means the move can be ilegal, playing it reduces liberties, if all other neighours are stones of oppsoite color
+    for(int i = 0; i < 4; i++){
+        //checks if any opponent group in the ortogonal directions has a single liberty (the move would capture that group since it removes its only liberty)
+        if(board_.in_bounds(m.row+dirs_r[i], m.col + dirs_c[i]) &&
+        board_.at(m.row+ dirs_r[i], m.col +dirs_c[i]) == opponent(turn_) 
+        && count_liberties(board_, m.row + dirs_r[i], m.col + dirs_c[i]) == 1){
+            return true;
+        }
+        //a possible improvement is to not count the liberties of the same group multiple times (multiple neighbours can be in the same group)
+    }
+    return false;
 }
 
 std::vector<Move> GameState::legal_moves() const {
@@ -77,7 +101,12 @@ bool GameState::play(const Move& m) {
     return true;
 }
 
-Stone GameState::winner()const {
+int GameState::count_liberties(const Board& b, int row, int col) const {
+    //TODO, Issue #10
+    return 0;
+}
+
+Stone GameState::winner() const {
     //TODO
     return Stone::Black; 
 }
