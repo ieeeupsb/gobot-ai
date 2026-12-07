@@ -11,7 +11,7 @@ compile mode='Release': (_config mode)
     @echo "Compiling the project..."
     @cmake --build build --parallel
 
-# Exec the project
+# Exec the project without recompiling
 [group: 'dev']
 exec:
     @./build/gobot
@@ -20,6 +20,7 @@ exec:
 [group: 'dev']
 run: compile exec
 
+# Delete the build/ folder
 [group: 'dev']
 clean:
     @echo "Removing compilation files..."
