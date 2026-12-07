@@ -37,6 +37,10 @@ cmake --build build --parallel
 
 _NOTE: clangd is set up to avoid include errors. However, for this take effect, you need to compile once first._
 
+## Tests
+
+Tests relies on [doctest](https://github.com/doctest/doctest), which is vendored in the tests folder.
+
 ## Other Documents
 
 - [Architecture](./docs/ARCHITECTURE.md) - Specification about the Architecture
