@@ -5,6 +5,9 @@
 #include "engine/move.h"
 #include <optional>
 #include <vector>
+#include <utility> 
+
+
 
 GameState::GameState() {
     board_ = Board();
@@ -87,21 +90,58 @@ bool GameState::play(const Move& m) {
     // TODO: add captures
     // this already checks the KO point
     if (!is_legal(m)) return false;
-
+    ko_point_ = std::nullopt;
     if (m.is_pass) {
         consecutive_passes_++;
     } else {
         board_.place(m.row, m.col, turn_);
         consecutive_passes_ = 0;
-    }
+        
+        //capturing logic
+        int dirs_r[4] = {1,0,-1,0}; 
+        int dirs_c[4] = {0,1,0,-1}; 
+        int count_captured = 0; 
+        Move possible_ko_point = pass(); //initalized just to avoid compiler warnings
+        for(int i = 0; i < 4; i++){
+            if(board_.in_bounds(m.row+dirs_r[i], m.col + dirs_c[i]) &&
+                board_.at(m.row+ dirs_r[i], m.col +dirs_c[i]) == opponent(turn_)){
+                    GroupInfo neighbour_group = analyze_group(board_, m.row +dirs_r[i], m.col+ dirs_c[i]); 
+                    if(neighbour_group.liberties == 0){ //neighbouring group has 0 liberties
+                        for(std::pair<int,int> p : neighbour_group.stones){
+                            board_.remove(p.first, p.second); 
+                        }
+                        count_captured+= neighbour_group.stones.size(); 
+                        if(count_captured == 1){
+                            possible_ko_point = Move(neighbour_group.stones[0].first,neighbour_group.stones[0].second);
+                        }
+                    }
+            }
+        }
+        //the ko rule only applys (the repetition of a board states): 
+        // - the placed stone is not part of a bigger group
+        // - the placed stone has 1 liberties
+        // - only one stone was captured by the placed stone
+        if(count_captured == 1){
+            GroupInfo placed_group = analyze_group(board_, m.row, m.col); 
+            if(placed_group.stones.size() == 1 && placed_group.liberties == 1){
+                ko_point_ = possible_ko_point;
+            }
+        }
 
-    ko_point_ = std::nullopt;
+    }
+    
+
     turn_ = opponent(turn_);
 
     return true;
 }
 
-int GameState::count_liberties(const Board& b, int row, int col) const {
+GroupInfo GameState::analyze_group(const Board& b, int row, int col) const{
+    //TODO, Issue #10
+    return {{}, 0}; 
+}
+
+int GameState::count_liberties(const Board& b, int row, int col) const{
     //TODO, Issue #10
     return 0;
 }
