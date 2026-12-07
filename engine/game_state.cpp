@@ -66,13 +66,15 @@ std::vector<Move> GameState::legal_moves() const {
     if (is_game_over()) return {};
 
     std::vector<Move> moves = {};
+    //pass is the first move in the vector moves; 
+    moves.push_back(pass());
     for (int row = 0; row < board_.size(); row++) {
         for (int col = 0; col < board_.size(); col++) {
             Move m = {row, col};
             if (is_legal(m)) moves.push_back(m);
         }
     }
-    moves.push_back(pass());
+    
 
     return moves;
 }
@@ -99,7 +101,13 @@ bool GameState::play(const Move& m) {
     return true;
 }
 
-int GameState::count_liberties(const Board& b, int row, int col) const{
+int GameState::count_liberties(const Board& b, int row, int col) const {
     //TODO, Issue #10
     return 0;
 }
+
+Stone GameState::winner() const {
+    //TODO
+    return Stone::Black; 
+}
+
