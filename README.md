@@ -41,6 +41,18 @@ _NOTE: clangd is set up to avoid include errors. However, for this take effect, 
 
 Tests relies on [doctest](https://github.com/doctest/doctest), which is vendored in the tests folder.
 
+Run tests with:
+
+```sh
+# with just
+just tests
+
+# without it
+cmake -B build -DCMAKE_BUILD_TYPE='Debug'
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
 ## Other Documents
 
 - [Architecture](./docs/ARCHITECTURE.md) - Specification about the Architecture

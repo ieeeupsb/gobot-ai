@@ -18,4 +18,11 @@ add_executable(gobot main.cpp)
 target_link_libraries(gobot PRIVATE gobot_core)
 
 enable_testing()
-# TODO: finish the testing implementation
+add_executable(gobot_tests
+    tests/test_main.cpp
+    tests/test_board.cpp
+    tests/test_stone.cpp
+)
+target_link_libraries(gobot_tests PRIVATE gobot_core)
+add_test(NAME board_tests COMMAND gobot_tests -ts=board)
+add_test(NAME stone_tests COMMAND gobot_tests -ts=stone)

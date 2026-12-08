@@ -26,6 +26,8 @@ clean:
     @echo "Removing compilation files..."
     @rm -rf build/
 
+# Run all tests
 [group: 'dev']
-test:
-    @echo "TODO"
+[group: 'test']
+tests: (compile 'Debug')
+    @ctest --test-dir build --output-on-failure
