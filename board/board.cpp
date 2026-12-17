@@ -70,3 +70,13 @@ void Board::remove(int row, int col) {
 bool Board::in_bounds(int row, int col) const {
     return (row < size_ && row >= 0) && (col < size_ && col >= 0);
 }
+
+GroupInfo Board::analyze_group(int row, int col) const{
+    //TODO, Issue #10
+    return {{}, 0}; 
+}
+
+int Board::count_liberties(int row, int col) const{
+    //TODO, Issue #10
+    return 0;
+}
