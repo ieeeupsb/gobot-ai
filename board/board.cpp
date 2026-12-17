@@ -5,6 +5,8 @@
 #include <string>
 #include <optional>
 #include <vector>
+#include <unordered_set>
+#include <stack>
 
 Board::Board() {
     board_.assign(size_ * size_, std::nullopt);
@@ -69,4 +71,44 @@ void Board::remove(int row, int col) {
 
 bool Board::in_bounds(int row, int col) const {
     return (row < size_ && row >= 0) && (col < size_ && col >= 0);
+}
+
+GroupInfo Board::analyze_group(int row, int col) const{
+    if(!in_bounds(row,col)) return {{}, -1};
+    std::optional<Stone> first = at(row, col);
+    if(!first.has_value()) return {{}, -1}; 
+    std::vector<std::pair<int,int>> stones;
+    std::unordered_set<int> visited; 
+    //maybe there is a more efficient of counting the liberties
+    std::unordered_set<int> liberties; 
+    std::stack<int> st; 
+    st.push(row * size_ + col);
+    visited.insert(row * size_ + col); 
+    stones.push_back({row,col});
+    int dir_x[4] = {1,0,-1,0};
+    int dir_y[4] = {0,1,0,-1};
+    while(!st.empty()){
+        int cur_r = st.top()/size_;
+        int cur_c = st.top()%size_;
+        st.pop();
+        std::optional<Stone> cur = at(cur_r, cur_c);
+        for(int i = 0; i < 4; i++){
+            int next_r = cur_r + dir_x[i]; 
+            int next_c = cur_c + dir_y[i]; 
+            if(!in_bounds(next_r, next_c) || visited.contains(next_r * size_ + next_c)) continue; 
+            std::optional<Stone> next = at(next_r, next_c);
+            if(!next.has_value()) liberties.insert(next_r * size_ + next_c); 
+            else if(next.value() == cur.value()){ //same stone color
+                st.push(next_r * size_ + next_c); 
+                visited.insert(next_r * size_ + next_c);
+                stones.push_back({next_r,next_c});
+            }
+        }
+    }
+
+    return {stones, (int) liberties.size()}; 
+}
+
+int Board::count_liberties(int row, int col) const{
+    return analyze_group(row,col).liberties; 
 }

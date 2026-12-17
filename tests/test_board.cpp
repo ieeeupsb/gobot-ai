@@ -65,4 +65,30 @@ TEST_SUITE("board") {
         REQUIRE(copy.at(3, 4) == Stone::Black);
         CHECK_FALSE(b.at(3, 4) == Stone::Black);
     }
+    TEST_CASE("Test analyze_group and count_liberties") {
+        Board b;
+
+        // Isolated stone in the middle: 4 distinct liberties.
+        REQUIRE(b.place(4, 4, Stone::Black));
+        GroupInfo g = b.analyze_group(4, 4);
+
+        REQUIRE(g.stones.size() == 1);
+        CHECK(g.stones[0] == std::pair<int,int>{4, 4});
+        CHECK(g.liberties == 4);
+        CHECK(b.count_liberties(4, 4) == 4);
+
+        // Connected horizontal group (4,4)-(4,5):
+        // liberties = (3,4),(5,4),(4,3),(3,5),(5,5),(4,6) = 6.
+        REQUIRE(b.place(4, 5, Stone::Black));
+        GroupInfo g2 = b.analyze_group(4, 5);
+        CHECK(g2.stones.size() == 2);
+        CHECK(g2.liberties == 6);
+
+        // Opposite colour next to the group is NOT a liberty,
+        // and is NOT part of the group.
+        REQUIRE(b.place(3, 4, Stone::White));
+        GroupInfo g3 = b.analyze_group(4, 4);
+        CHECK(g3.stones.size() == 2);
+        CHECK(g3.liberties == 5); // previous 6 minus occupied (3,4)
+    }
 }

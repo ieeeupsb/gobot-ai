@@ -44,7 +44,7 @@ bool GameState::is_legal(const Move& m) const {
         //checks if there are any empty space in any of the ortogonal direction
         if(board_.in_bounds(m.row+dirs_r[i], m.col + dirs_c[i]) && 
         (!board_.at(m.row+ dirs_r[i], m.col +dirs_c[i]).has_value() || // the neighbour is either empty or is a stone of the same colour with more than one liberty
-        (board_.at(m.row+ dirs_r[i], m.col +dirs_c[i]) == turn_ && count_liberties(board_, m.row + dirs_r[i], m.col + dirs_c[i]) > 1) ) ){
+        (board_.at(m.row+ dirs_r[i], m.col +dirs_c[i]) == turn_ && board_.count_liberties( m.row + dirs_r[i], m.col + dirs_c[i]) > 1) ) ){
             has_liberty = true;
         }
     }
@@ -57,7 +57,7 @@ bool GameState::is_legal(const Move& m) const {
         //checks if any opponent group in the ortogonal directions has a single liberty (the move would capture that group since it removes its only liberty)
         if(board_.in_bounds(m.row+dirs_r[i], m.col + dirs_c[i]) &&
         board_.at(m.row+ dirs_r[i], m.col +dirs_c[i]) == opponent(turn_) 
-        && count_liberties(board_, m.row + dirs_r[i], m.col + dirs_c[i]) == 1){
+        && board_.count_liberties(m.row + dirs_r[i], m.col + dirs_c[i]) == 1){
             return true;
         }
         //a possible improvement is to not count the liberties of the same group multiple times (multiple neighbours can be in the same group)
@@ -105,7 +105,7 @@ bool GameState::play(const Move& m) {
         for(int i = 0; i < 4; i++){
             if(board_.in_bounds(m.row+dirs_r[i], m.col + dirs_c[i]) &&
                 board_.at(m.row+ dirs_r[i], m.col +dirs_c[i]) == opponent(turn_)){
-                    GroupInfo neighbour_group = analyze_group(board_, m.row +dirs_r[i], m.col+ dirs_c[i]); 
+                    GroupInfo neighbour_group = board_.analyze_group(m.row +dirs_r[i], m.col+ dirs_c[i]); 
                     if(neighbour_group.liberties == 0){ //neighbouring group has 0 liberties
                         for(std::pair<int,int> p : neighbour_group.stones){
                             board_.remove(p.first, p.second); 
@@ -122,7 +122,7 @@ bool GameState::play(const Move& m) {
         // - the placed stone has 1 liberties
         // - only one stone was captured by the placed stone
         if(count_captured == 1){
-            GroupInfo placed_group = analyze_group(board_, m.row, m.col); 
+            GroupInfo placed_group = board_.analyze_group(m.row, m.col); 
             if(placed_group.stones.size() == 1 && placed_group.liberties == 1){
                 ko_point_ = possible_ko_point;
             }
@@ -136,15 +136,7 @@ bool GameState::play(const Move& m) {
     return true;
 }
 
-GroupInfo GameState::analyze_group(const Board& b, int row, int col) const{
-    //TODO, Issue #10
-    return {{}, 0}; 
-}
 
-int GameState::count_liberties(const Board& b, int row, int col) const{
-    //TODO, Issue #10
-    return 0;
-}
 
 Stone GameState::winner() const {
     //TODO

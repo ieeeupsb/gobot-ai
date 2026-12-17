@@ -6,10 +6,6 @@
 #include "move.h"
 #include <optional>
 
-struct GroupInfo {
-    std::vector<std::pair<int,int>> stones;
-    int liberties = 0; 
-};
 
 class GameState {
     private:
@@ -34,11 +30,6 @@ class GameState {
         std::vector<Move> legal_moves() const;
         // Validates and applies m
         bool play(const Move& m);
-        // TODO: proprably shouldn't be part of gamestate or be static
-        GroupInfo analyze_group(const Board& b, int row, int col) const;
-        // Counts the liberties of the group that cell in (row, col) belongs to
-        // TODO: proprably shouldn't be part of gamestate or be static
-        int count_liberties(const Board& b, int row, int col) const; 
         Stone winner() const;
 };
 
