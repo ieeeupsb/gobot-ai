@@ -34,8 +34,11 @@ class Board {
         bool place(int row, int col, Stone s);
         void remove(int row, int col);
         bool in_bounds(int row, int col) const;
+        // Returns the stones positions and the liberty of the group that cell in (row, col) belongs to
+        // Retunrs an empty vector of groups and liberties = -1 if there is no stone in (row, col)
         GroupInfo analyze_group(int row, int col) const;
         // Counts the liberties of the group that cell in (row, col) belongs to
+        // Retunrs -1 if there is no stone in (row, col)
         int count_liberties(int row, int col) const; 
 };
 
