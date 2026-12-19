@@ -147,7 +147,7 @@ int GameState::count_liberties(const Board& b, int row, int col) const{
 }
 
 Stone GameState::winner() const {
-    //TODO
-    return Stone::Black; 
+    auto score = board_.scoring(); 
+    return static_cast<double>(score.first) > (static_cast<double>(score.second) + komi_) ? Stone::Black : Stone::White; 
 }
 

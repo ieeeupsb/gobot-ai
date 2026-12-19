@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 #include <string>
+#include <utility>
 
 
 #include "stone.h"
@@ -27,6 +28,9 @@ class Board {
         bool place(int row, int col, Stone s);
         void remove(int row, int col);
         bool in_bounds(int row, int col) const;
+        // Tromp-Taylor area scoring: stones + empty regions bordered by exactly
+        // one colour. Komi is not considered
+        std::pair<int,int> scoring() const;
 };
 
 #endif

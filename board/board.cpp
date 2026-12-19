@@ -1,5 +1,6 @@
 #include "board.h"
 
+#include <cstddef>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -69,4 +70,70 @@ void Board::remove(int row, int col) {
 
 bool Board::in_bounds(int row, int col) const {
     return (row < size_ && row >= 0) && (col < size_ && col >= 0);
+}
+
+//is not aware of komi, that is a game_state responsability
+std::pair<int,int> Board::scoring() const {
+    std::pair<int,int> result;
+
+    const int cells = size_ * size_; 
+    std::vector<bool> visited(cells, false);
+    const int dr[4] = {1, 0, -1, 0};
+    const int dc[4] = {0, 1, 0, -1};
+
+    for (int row = 0; row < size_; ++row) {
+        for (int col = 0; col < size_; ++col) {
+            const int idx = row *size_ + col;
+            const std::optional<Stone> stone = board_[idx]; //could also use at(row,col)
+
+            // A stone is always one point of area for its owner.
+            if (stone.has_value()) {
+                if (*stone == Stone::Black) ++result.first;
+                else ++result.second;
+                continue;
+            }
+            if (visited[idx]) continue;
+
+            // Flood-fill this empty region once, noting which colours border it.
+            std::vector<int> region{idx};
+            visited[idx] = true;
+            int region_size = 0;
+            bool borders_black = false;
+            bool borders_white = false;
+
+            while (!region.empty()) {
+                const int cur = region.back();
+                region.pop_back();
+                ++region_size;
+
+                const int r = cur / size_;
+                const int c = cur % size_;
+                for (int i = 0; i < 4; ++i) {
+                    const int nr = r + dr[i];
+                    const int nc = c + dc[i];
+                    if (!in_bounds(nr, nc)) continue;
+
+                    const int nidx =
+                        nr * size_ + nc;
+                    const std::optional<Stone> neighbour = board_[nidx];
+                    if (!neighbour.has_value()) {
+                        if (!visited[nidx]) {
+                            visited[nidx] = true;
+                            region.push_back(nidx);
+                        }
+                    } else if (*neighbour == Stone::Black) {
+                        borders_black = true;
+                    } else {
+                        borders_white = true;
+                    }
+                }
+            }
+
+            // Only a region bordered exclusively by one colour is territory.
+            // Neutral regions (both colours, or neither) award 0 points.
+            if (borders_black && !borders_white) result.first += region_size;
+            else if (borders_white && !borders_black) result.second += region_size;
+        }
+    }
+    return result;
 }
