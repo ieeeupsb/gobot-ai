@@ -65,4 +65,43 @@ TEST_SUITE("board") {
         REQUIRE(copy.at(3, 4) == Stone::Black);
         CHECK_FALSE(b.at(3, 4) == Stone::Black);
     }
+
+    TEST_CASE("Test scoring, empty board"){
+        Board b;
+        auto score = b.scoring(); 
+        CHECK(score.first == 0); 
+        CHECK(score.second == 0);
+    }
+    TEST_CASE("Test scoring, one stone"){
+        Board b;
+        REQUIRE(b.size() == 9);
+        REQUIRE(b.place(4,4,Stone::Black));
+        auto score = b.scoring(); 
+        CHECK(score.first == 81); 
+        CHECK(score.second == 0);
+    }
+    TEST_CASE("Test scoring, one stone of each color"){
+        Board b;
+        REQUIRE(b.size() == 9);
+        REQUIRE(b.place(4,4,Stone::Black));
+        REQUIRE(b.place(5,4,Stone::White));
+        auto score = b.scoring(); 
+        CHECK(score.first == 1); 
+        CHECK(score.second == 1);
+    }
+    TEST_CASE("Test scoring, complex position"){
+        Board b;
+        REQUIRE(b.size() == 9);
+        std::vector<std::pair<int,int>> black = {{0,1}, {1,0}, {2,1}, {1,2}, {3,2}, {2,3}, {5,1}, {5,2}, {7,1}, {7,2}, {6,0}, {6,3}}; 
+        std::vector<std::pair<int,int>> white = {{8,7}, {7,8}, {2,6}, {2,7}, {4,6}, {4,7}, {3,5}, {3,8}}; 
+        for(auto p : black){
+            REQUIRE(b.place(p.first,p.second,Stone::Black));
+        }
+        for(auto p : white){
+            REQUIRE(b.place(p.first,p.second,Stone::White));
+        }
+        auto score = b.scoring(); 
+        CHECK(score.first == 17); 
+        CHECK(score.second == 11);
+    }
 }
